@@ -26,7 +26,7 @@ export async function getProducts(options: GetProductsOptions = {}): Promise<Pro
     query = query.order("created_at", { ascending: false });
     if (options.limit) query = query.limit(options.limit);
 
-    const { data, error } = await query;
+    const { data, error } = await query.retry(false);
     if (error || !data || data.length === 0) return filterFallbackProducts(options);
     return data as Product[];
   } catch {
@@ -54,7 +54,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       .from("products")
       .select("*, category:categories(*), variants:product_variants(*)")
       .eq("slug", slug)
-      .single();
+      .single()
+      .retry(false);
 
     if (error || !data) {
       return FALLBACK_PRODUCTS.find((p) => p.slug === slug) || null;
@@ -112,7 +113,8 @@ export async function getShopProducts(
         .from("categories")
         .select("id")
         .eq("slug", categorySlug)
-        .single();
+        .single()
+        .retry(false);
 
       if (cat?.id) {
         countQ = countQ.eq("category_id", cat.id);
@@ -145,7 +147,10 @@ export async function getShopProducts(
     // ── Pagination ───────────────────────────────────────────────────────────
     dataQ = dataQ.range(from, to);
 
-    const [{ count }, { data, error }] = await Promise.all([countQ, dataQ]);
+    const [{ count }, { data, error }] = await Promise.all([
+      countQ.retry(false),
+      dataQ.retry(false),
+    ]);
 
     if (error || !data || data.length === 0) return shopFallback(options);
 

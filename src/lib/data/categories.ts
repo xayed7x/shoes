@@ -13,7 +13,8 @@ export async function getCategories(): Promise<Category[]> {
     const { data, error } = await supabase
       .from("categories")
       .select("*")
-      .order("name", { ascending: true });
+      .order("name", { ascending: true })
+      .retry(false);
 
     if (error || !data || data.length === 0) {
       return FALLBACK_CATEGORIES;
